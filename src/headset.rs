@@ -19,7 +19,7 @@ fn hex(b:&[u8])->String{b.iter().map(|x|format!("{x:02X}")).collect::<Vec<_>>().
 fn query(dev:&HidDevice,cmd:&[u8],name:&str)->Option<Vec<u8>>{
  let mut out=[0u8;LEN];out[..cmd.len()].copy_from_slice(cmd);
  if let Err(e)=dev.write(&out){tracing::warn!("Headset {name} write: {e}");return None}
- let mut b=[0u8;LEN];match dev.read_timeout(&mut b,650){
+ let mut b=vec![0u8;LEN];match dev.read_timeout(&mut b,650){
  Ok(n) if n>0=>{b.truncate(n);tracing::info!("Headset {name} reply: {}",hex(&b));Some(b)},
  Ok(_)=>{tracing::info!("Headset {name}: no reply");None},
  Err(e)=>{tracing::warn!("Headset {name} read: {e}");None}}
