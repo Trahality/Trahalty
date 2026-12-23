@@ -36,6 +36,7 @@ struct DisplayKey {
 struct BatteryDisplay {
     reading: Option<BatteryReading>,
     stale: bool,
+    headset_status: String,
 }
 
 struct MenuHandles {
@@ -141,7 +142,7 @@ pub fn run_tray_app() -> Result<()> {
                     ) {
                         warn!("failed refreshing tray: {err:#}");
                     }
-                    menu.headset_item.set_text(&headset::status());
+                    menu.headset_item.set_text(&display.headset_status);
                 }
             }
         }
@@ -242,6 +243,7 @@ fn spawn_poll_worker(proxy: EventLoopProxy<UserEvent>, cmd_rx: mpsc::Receiver<Wo
             }
 
             let result = poll_once();
+            let headset_status = headset::probe_status();
             let now = Instant::now();
 
             if let Some(reading) = result.reading {
@@ -256,6 +258,7 @@ fn spawn_poll_worker(proxy: EventLoopProxy<UserEvent>, cmd_rx: mpsc::Receiver<Wo
                 let _ = proxy.send_event(UserEvent::Battery(BatteryDisplay {
                     reading: Some(reading),
                     stale: false,
+                    headset_status,
                 }));
                 continue;
             }
@@ -274,6 +277,7 @@ fn spawn_poll_worker(proxy: EventLoopProxy<UserEvent>, cmd_rx: mpsc::Receiver<Wo
                     let _ = proxy.send_event(UserEvent::Battery(BatteryDisplay {
                         reading: last_reading.clone(),
                         stale: true,
+                        headset_status,
                     }));
                     continue;
                 }
@@ -285,6 +289,7 @@ fn spawn_poll_worker(proxy: EventLoopProxy<UserEvent>, cmd_rx: mpsc::Receiver<Wo
             let _ = proxy.send_event(UserEvent::Battery(BatteryDisplay {
                 reading: None,
                 stale: false,
+                headset_status,
             }));
 
             if let Ok(WorkerCommand::Shutdown) = cmd_rx.try_recv() {
